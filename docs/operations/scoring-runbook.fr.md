@@ -15,7 +15,7 @@ décrit la procédure de cette exécution. Suivre les étapes dans l'ordre, sans
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.11.0
+git switch --detach dyson-swarm-search-v0.14.0
 uv sync --all-groups
 ```
 
@@ -31,9 +31,18 @@ lit les courbes de lumière Gaia DR3 dans la structure que DataLink sert désorm
 0.10.0, l'étape 4 écartait tous les contrôles positifs et tous les tests donnaient N/A.
 Avec 0.10.1, deux tests des contrôles positifs ont échoué (fichier de résultats
 `positive-controls-20261217T063601456817Z.csv`) ; la release 0.11.0 implémente la
-version 3 du pré-enregistrement, qui les révise. Statistiques, seuils et règle de décision
-des candidats sont inchangés (voir le CHANGELOG), et aucune courbe de lumière de candidat
-n'a été téléchargée avant le passage à 0.11.0.
+version 3 du pré-enregistrement, qui les révise. Avec 0.11.0, le second critère
+d'injection a échoué sur les étoiles témoins du candidat A (fichiers de résultats
+`injection-recovery-20261218T171808735646Z.csv` et
+`injection-recovery-criteria-20261218T171808737408Z.csv`) ; la release 0.14.0 implémente
+la version 4 du pré-enregistrement, qui le remplace. La release 0.14.0 ajoute aussi des
+barres de progression, un code de sortie d'échec pour `injection-recovery` et les volets
+SETI et Wow!, que le scoring n'utilise pas. Statistiques, seuils et règle de décision des
+candidats sont inchangés (voir le CHANGELOG), et aucune courbe de lumière de candidat n'a
+été téléchargée avant le passage à 0.14.0. Avant de relancer l'étape 5, le critère 2 seul
+a été exécuté une fois sur les dates de transit des 996 étoiles témoins de A en cache
+(aucun flux utilisé) : 144 tests sur 144 ont réussi, le plus grand écart à 0,33 de la
+tolérance.
 
 Dans `.env` (ignoré par git) :
 
@@ -95,8 +104,9 @@ uv run --env-file .env dyson-swarm-search injection-recovery A
 Cette commande télécharge et met en cache les courbes de lumière DR4 des 1 000 étoiles
 témoins du candidat, ce qui teste la chaîne de données DR4 sur des étoiles témoins
 seulement (Aveugle, point 2). Réussite : les deux critères pré-enregistrés affichent
-`PASS` (accord des graines à 0,05 près, efficacité qui ne baisse pas de plus de 0,05 quand
-la fraction de couverture augmente). Un `FAIL` arrête l'analyse.
+`PASS` (accord des graines à 0,05 près ; transmission injectée conforme à son modèle dans
+144 tests sur 144, version 4 du pré-enregistrement). La carte d'efficacité n'a pas à
+croître avec la fraction de couverture. Un `FAIL` arrête l'analyse.
 
 ## 6. Témoin négatif (étoiles témoins seulement)
 
@@ -145,8 +155,9 @@ code, le schéma Gaia et l'heure.
 
 Garder `data/results/*.csv`, `data/logs/run.log` et `data/queries/` (résultats ADQL en
 cache, avec leur requête dans les métadonnées du fichier). Les publier avec les résultats,
-en citant le tag de la release et la version 3 du pré-enregistrement, avec la version 2
-qu'elle révise ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)) et
-l'exécution échouée des contrôles positifs avec 0.10.1. Un verdict
+en citant le tag de la release et la version 4 du pré-enregistrement, avec la version 2
+que les versions 3 et 4 révisent
+([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), l'exécution échouée
+des contrôles positifs avec 0.10.1 et l'exécution d'injection échouée avec 0.11.0. Un verdict
 d'assombrissement gris n'est annoncé que comme cible de suivi, jamais comme une détection
 (pré-enregistrement, Résultats).

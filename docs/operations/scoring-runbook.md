@@ -14,7 +14,7 @@ is the procedure for that run. Follow it in order; do not skip a step.
 
 ```bash
 git fetch --tags
-git switch --detach dyson-swarm-search-v0.11.0
+git switch --detach dyson-swarm-search-v0.14.0
 uv sync --all-groups
 ```
 
@@ -28,9 +28,17 @@ Bulletin #12, December 2026); a rerun resumes where a failure stopped. Release 0
 reads Gaia DR3 light curves in the structure DataLink now serves: on 0.10.0, step 4
 skipped every positive control and all checks read N/A. On 0.10.1, two positive-control
 checks failed (result file `positive-controls-20261217T063601456817Z.csv`); release 0.11.0
-implements pre-registration version 3, which revises them. The candidates' statistics,
-thresholds and decision rule are unchanged (see the CHANGELOG), and no candidate light
-curve was fetched before the switch to 0.11.0.
+implements pre-registration version 3, which revises them. On 0.11.0, the second
+injection criterion failed on candidate A's control stars (result files
+`injection-recovery-20261218T171808735646Z.csv` and
+`injection-recovery-criteria-20261218T171808737408Z.csv`); release 0.14.0 implements
+pre-registration version 4, which replaces it. Release 0.14.0 also adds progress bars, a
+failing exit code for `injection-recovery` and the SETI and Wow! strands, which the
+scoring does not use. The candidates' statistics, thresholds and decision rule are
+unchanged (see the CHANGELOG), and no candidate light curve was fetched before the switch
+to 0.14.0. Before step 5 was rerun, criterion 2 alone was run once on the transit times of
+A's 996 cached control stars (no flux used): 144 of 144 checks passed, the largest
+deviation at 0.33 of the tolerance.
 
 In `.env` (git-ignored):
 
@@ -87,8 +95,9 @@ uv run --env-file .env dyson-swarm-search injection-recovery A
 
 This downloads and caches the DR4 light curves of the candidate's 1,000 control stars,
 which tests the DR4 data path on control stars only (Blinding, item 2). Pass: both
-pre-registered criteria print `PASS` (seed agreement within 0.05, efficiency not falling
-by more than 0.05 with the covering fraction). A `FAIL` stops the analysis.
+pre-registered criteria print `PASS` (seed agreement within 0.05; injected transmission
+matching its model in 144 of 144 checks, pre-registration version 4). The efficiency map
+need not rise with the covering fraction. A `FAIL` stops the analysis.
 
 ## 6. Negative control (control stars only)
 
@@ -131,8 +140,8 @@ the **negative control** line; `robustness` prints the verdicts at tolerance sca
 
 Keep `data/results/*.csv`, `data/logs/run.log` and `data/queries/` (cached ADQL results
 with their queries in the file metadata). Publish them with the results, citing the
-release tag and pre-registration version 3, with the version 2 it revises
-([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)) and the failed
-positive-control run of 0.10.1. A grey-dimming
+release tag and pre-registration version 4, with the version 2 that versions 3 and 4
+revise ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), the failed
+positive-control run of 0.10.1 and the failed injection run of 0.11.0. A grey-dimming
 verdict is announced only as a follow-up target, never as a detection
 (pre-registration, Outcomes).
