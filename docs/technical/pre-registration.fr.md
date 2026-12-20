@@ -1,18 +1,19 @@
 # Pré-enregistrement
 
-!!! note "Version 3, datée du 17 décembre 2026"
-    Révise deux tests des témoins positifs qui ont échoué le 17 décembre 2026 (release
-    0.10.1), avant le téléchargement de toute courbe de lumière DR4 d'un candidat. Seuls
-    les critères de réussite des témoins positifs changent : statistiques, seuils,
-    échantillon témoin et règle de décision pour les candidats sont ceux de la version 2.
-    La version 2 a été figée le 2 décembre 2026 avec la release 0.7.1 (tag
+!!! note "Version 4, datée du 20 décembre 2026"
+    Remplace le second critère d'injection et récupération, qui a échoué sur les étoiles
+    témoins du candidat A le 18 décembre 2026 (release 0.11.0), avant le téléchargement de
+    toute courbe de lumière DR4 d'un candidat. Statistiques, seuils, échantillon témoin et
+    règle de décision pour les candidats ne changent pas. La version 3, datée du
+    17 décembre 2026, a révisé deux tests des témoins positifs qui avaient échoué avec la
+    release 0.10.1. La version 2 a été figée le 2 décembre 2026 avec la release 0.7.1 (tag
     `dyson-swarm-search-v0.7.1`) et archivée sur Zenodo
     ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)) ; la version 1
     avec la release 0.4.0 le même jour. Les changements sont listés à la fin. Seule une
     nouvelle version datée peut modifier ce document, et l'analyse indique quelle version
     elle a suivie.
 
-**Version** : 3 · **Code** : la première release qui l'implémente · **Données** :
+**Version** : 4 · **Code** : la première release qui l'implémente · **Données** :
 photométrie par époque de Gaia DR4, AllWISE.
 
 ## Aveugle
@@ -116,10 +117,26 @@ Ils sont fixés avant de regarder les données correspondantes (plan de recherch
   seul le test de couleur s'applique.
 - **Témoins négatifs** : chaque étoile témoin est testée à son tour face aux autres ; la
   fraction trouvée variable ne doit pas dépasser α plus trois écarts-types binomiaux.
-- **Injection et récupération** : en tout point de la grille, les efficacités de deux
-  graines diffèrent d'au plus 0,05 et, à taille d'élément fixée, l'efficacité ne baisse pas
-  de plus de 0,05 quand la fraction de couverture augmente. `injection-recovery` vérifie
-  les deux sur les graines `--seed` et `--seed + 1`.
+- **Injection et récupération** : `injection-recovery` vérifie les deux critères sur les
+  graines `--seed` et `--seed + 1`.
+    1. En tout point de la grille, les efficacités des deux graines diffèrent d'au plus
+       0,05.
+    2. L'injection suit son modèle. En tout point de la grille et pour les deux graines,
+       l'essaim est injecté dans une courbe de lumière constante et sans bruit, aux dates
+       de transit de chaque étoile témoin. Sur l'ensemble des étoiles témoins, la moyenne
+       de la fraction transmise doit valoir e^−γ, et la moyenne de la variance
+       d'échantillon (ddof = 1) de la fraction transmise, divisée par e^−2γ, doit valoir
+       e^(γ·min(a, 1)) − 1, où *a* est l'aire d'un élément sur l'aire du disque (plafonnée
+       à 1, comme dans le modèle d'injection). Ce sont les moments poissoniens de la
+       transmission (1 − a)^N, N de moyenne γ/a. Chaque test réussit quand la moyenne
+       mesurée s'écarte de la valeur attendue d'au plus 5 % de cette valeur plus 4 erreurs
+       standard de la moyenne sur les étoiles témoins. La tolérance est un choix de
+       conception, calibré sur des dates de transit synthétiques de type Gaia seulement
+       (graines fixes 20261220 et 20261221, 1 000 étoiles, environ 42 transits par paires
+       espacées de 106,5 minutes) : les transits plus proches qu'une durée de passage y
+       abaissent la variance jusqu'à 3,6 %, et les creux rares des plus grands éléments
+       fluctuent dans l'erreur standard. Ce critère vérifie que le code d'injection est
+       juste ; il ne dit rien de la sensibilité des statistiques.
 
 Un critère non rempli arrête l'analyse jusqu'à la révision de la méthode, dans une nouvelle
 version datée de ce document.
@@ -130,9 +147,53 @@ version datée de ce document.
   l'efficacité d'injection sur ses étoiles témoins vaut au moins 0,95 : un tel essaim aurait
   été manqué avec une probabilité d'au plus 5 %. Orbite par défaut : 0,1 ua autour d'une
   étoile de 0,3 R☉ et 0,3 M☉ ; l'article donne aussi 1 ua.
+- La carte d'efficacité est rapportée telle que mesurée, case par case ; elle n'a pas à
+  croître avec la fraction de couverture. Sur les étoiles témoins du candidat A, elle ne
+  croît pas : des éléments d'environ un dixième du disque (a = 0,1) sont détectés à
+  γ = 0,03 et γ = 0,3 mais presque pas vers γ ≈ 0,1. Cette zone aveugle est une limite des
+  statistiques, rapportée dans l'article (voir les changements depuis la version 3).
 - Un candidat à assombrissement gris est annoncé comme « essaim ou gros grains de
   poussière », seulement comme cible de photométrie indépendante (TESS ou au sol) et de
   spectroscopie en infrarouge moyen, jamais comme une détection.
+
+## Changements depuis la version 3
+
+Le changement a été fait après le test d'injection sur les étoiles témoins du candidat A
+du 18 décembre 2026, exécuté avec la release 0.11.0 (996 courbes de lumière témoins ;
+4 avaient moins de 10 transits). Il est a posteriori. L'article rapporte l'exécution
+échouée, ses fichiers de résultats (`injection-recovery-20261218T171808735646Z.csv` et
+`injection-recovery-criteria-20261218T171808737408Z.csv`) et cette révision.
+
+- **Résultat** : le critère des graines a réussi (plus grande différence 0,04). Le critère
+  « l'efficacité ne baisse pas quand la fraction de couverture augmente » a échoué (plus
+  grande baisse 0,69). Avec des éléments d'un dixième du disque (a = 0,1), l'efficacité
+  valait 0,76 à γ = 0,03, 0,07 à γ = 0,1 et 0,96 à γ = 0,3. Les autres colonnes étaient
+  presque monotones.
+- **Cause** : une vraie zone aveugle des statistiques, pas une erreur de code. À γ = 0,1
+  et a = 0,1, environ un élément est devant l'étoile en moyenne. La médiane se place alors
+  sur le niveau assombri et le sigma robuste grandit, si bien que la fraction de creux et
+  l'asymétrie d'assombrissement perdent leur signal. La variance d'excès normalisée
+  (médiane 0,0098) reste juste sous le quantile à 99,8 % des témoins non injectés
+  (0,0105). À γ = 0,03, les creux sont assez rares pour ressortir de la médiane ;
+  à γ = 0,3, la variance d'excès les détecte. La monotonie supposait qu'une couverture plus
+  grande facilite toujours la détection, ce qui ne tient pas pour des statistiques fondées
+  sur la médiane.
+- **Statistique essayée puis abandonnée** : une « fraction d'affaiblissement » (fraction
+  des époques plus faibles que le 90e centile du flux G de 3 erreurs de flux publiées) a
+  été essayée sur les étoiles témoins de A et n'a pas corrigé la baisse (toujours 0,69).
+  Les erreurs G par transit de DR4 sont environ 2,7 fois plus petites que la dispersion
+  réelle de ces étoiles (erreur relative médiane 0,26 %, dispersion robuste 0,69 %), si
+  bien que les étoiles calmes ont déjà une fraction d'affaiblissement d'environ 0,5. Elle
+  n'a pas été adoptée ; les cinq statistiques ne changent pas.
+- **Révision** : le critère de monotonie est remplacé par une vérification directe de
+  l'injection face aux moments analytiques de son modèle (critère 2 ci-dessus), et la zone
+  aveugle est rapportée comme une limite des limites supérieures. La variance d'excès
+  normalisée elle-même ne sert pas à cette vérification : sur des injections sans bruit,
+  elle est biaisée jusqu'à +8 % pour des éléments d'un disque ou plus, car elle divise par
+  la moyenne de l'échantillon.
+- **Indépendance** : les étoiles témoins du candidat A n'ont pas servi à fixer la
+  tolérance, mais le nouveau critère a été écrit après que leur résultat était connu ;
+  elles n'en sont donc pas un test indépendant. Les candidats F, H, I et J le sont.
 
 ## Changements depuis la version 2
 
