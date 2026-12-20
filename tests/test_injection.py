@@ -7,16 +7,19 @@ import numpy as np
 import pytest
 from astropy.table import Table
 
-from dyson_swarm_search import archive, cli
+from dyson_swarm_search import archive, cli, injection
 from dyson_swarm_search.injection import (
+    MomentCheck,
     Swarm,
     crossing_time_day,
     detection_efficiency,
     elements_in_front,
+    expected_mean_transmission,
+    expected_relative_variance,
     hidden_fraction,
     inject,
-    largest_drop,
     seed_difference,
+    transmission_moment_checks,
 )
 from dyson_swarm_search.variability import (
     LightCurve,
@@ -149,25 +152,36 @@ def test_cli_prints_an_efficiency_grid(
     # 14 uninjected curves, then 14 per grid cell for two seeds: 14 * (1 + 2 * 36).
     assert "D: light curves scored: 1022/1022 (100 %)" in captured.err
     output = captured.out.splitlines()
-    saved = [Path(line.removeprefix("Results saved to ")) for line in output[-2:]]
-    lines = output[:-2]
+    saved = [Path(line.removeprefix("Results saved to ")) for line in output[-3:]]
+    lines = output[:-3]
     assert lines[0] == "14 control light curves of candidate D"
     assert len(lines) == 2 + 6 + 3
     assert len(lines[7].replace("*", "").split()) == 7
     assert lines[9].startswith(("PASS  seeds 20261202 and 20261203", "FAIL  seeds"))
-    assert "covering fraction increases" in lines[10]
+    # 14 stars are too few for the rarest dips (no occulted epoch), so either outcome.
+    assert lines[10].startswith(("PASS  injected transmission", "FAIL  injected transmission"))
+    assert "/144 checks" in lines[10]
     assert exit_code == (0 if lines[9].startswith("PASS") and lines[10].startswith("PASS") else 1)
     grid_rows = saved[0].read_text(encoding="utf-8").splitlines()
     assert grid_rows[0].startswith("label,seed,covering_fraction,element_area_ratio,efficiency")
     assert len(grid_rows) == 1 + 2 * 6 * 6
-    criteria_rows = saved[1].read_text(encoding="utf-8").splitlines()
-    assert [row.split(",")[1] for row in criteria_rows[1:]] == ["seed_difference", "largest_drop"]
+    moment_rows = saved[1].read_text(encoding="utf-8").splitlines()
+    assert moment_rows[0].startswith(
+        "label,seed,covering_fraction,element_area_ratio,quantity,measured,expected,"
+        "standard_error,outcome"
+    )
+    assert len(moment_rows) == 1 + 2 * 6 * 6 * 2
+    criteria_rows = saved[2].read_text(encoding="utf-8").splitlines()
+    assert [row.split(",")[1] for row in criteria_rows[1:]] == [
+        "seed_difference",
+        "injection_moments",
+    ]
     # Injections are drawn before scoring, so a process pool gives the same grid.
     assert cli.main([*command, "--workers", "2"]) == exit_code
-    assert capsys.readouterr().out.splitlines()[:-2] == lines
+    assert capsys.readouterr().out.splitlines()[:-3] == lines
 
 
-def test_a_failed_criterion_fails_the_command(
+def test_the_moment_criterion_sets_the_exit_code(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -175,15 +189,74 @@ def test_a_failed_criterion_fails_the_command(
 ) -> None:
     command = fake_injection_archive(tmp_path, monkeypatch, rng)
     monkeypatch.setattr(cli, "seed_difference", lambda *grids: 0.0)  # pyright: ignore[reportUnknownLambdaType]
-    monkeypatch.setattr(cli, "largest_drop", lambda *grids: 0.69)  # pyright: ignore[reportUnknownLambdaType]
+    passing = MomentCheck("mean_transmission", 1.0, 1.0, 0.01)
+    failing = MomentCheck("relative_variance", 2.0, 1.0, 0.01)
+    monkeypatch.setattr(cli, "transmission_moment_checks", lambda *_: (passing, passing))  # pyright: ignore[reportUnknownLambdaType]
+    assert cli.main([*command, "--workers", "1"]) == 0
+    assert "PASS  injected transmission matches its model in 144/144" in capsys.readouterr().out
+    monkeypatch.setattr(cli, "transmission_moment_checks", lambda *_: (passing, failing))  # pyright: ignore[reportUnknownLambdaType]
     # A failed pass criterion stops the analysis (pre-registration), like negative-control.
     assert cli.main([*command, "--workers", "1"]) == 1
-    assert "FAIL  efficiency falls by at most 0.69" in capsys.readouterr().out
+    assert "FAIL  injected transmission matches its model in 72/144" in capsys.readouterr().out
 
 
-def test_grid_criteria_measure_seed_noise_and_drops() -> None:
+def test_seed_criterion_measures_the_largest_difference() -> None:
     grid = [[0.0, 0.1], [0.5, 0.9], [0.48, 1.0]]
     assert seed_difference(grid, [[0.0, 0.1], [0.53, 0.9], [0.48, 0.99]]) == pytest.approx(0.03)
-    assert largest_drop(grid) == pytest.approx(0.02)
-    assert largest_drop([[0.2, 0.3]]) == 0.0
-    assert largest_drop([[0.1], [0.2]]) == 0.0
+
+
+def test_expected_moments_are_those_of_the_poisson_model() -> None:
+    # Transmission (1 - a)^N with N Poisson of mean gamma / a: E[T] = exp(-gamma) and
+    # Var(T) / E[T]^2 = exp(gamma * a) - 1, with a capped at the whole disc.
+    swarm = Swarm(covering_fraction=0.1, element_area_ratio=0.2, crossing_time_day=0.1)
+    assert expected_mean_transmission(swarm) == pytest.approx(np.exp(-0.1))
+    assert expected_relative_variance(swarm) == pytest.approx(np.expm1(0.02))
+    capped = Swarm(covering_fraction=0.1, element_area_ratio=10.0, crossing_time_day=0.1)
+    assert expected_relative_variance(capped) == pytest.approx(np.expm1(0.1))
+
+
+def gaia_like_times(rng: np.random.Generator) -> np.ndarray:
+    """Return fictitious transit times: about 40, in pairs 106.5 minutes apart."""
+    starts = np.sort(rng.uniform(0, 2000, 20))
+    return np.sort(np.concatenate([starts, starts + 106.5 / 1440]))
+
+
+@pytest.mark.parametrize(("covering_fraction", "element_area_ratio"), [(0.3, 0.1), (0.03, 10.0)])
+def test_the_injection_matches_its_analytic_moments(
+    covering_fraction: float, element_area_ratio: float
+) -> None:
+    rng = np.random.default_rng(seed=20261220)
+    times = [gaia_like_times(rng) for _ in range(500)]
+    crossing = crossing_time_day(0.3, 0.3, 0.1, element_area_ratio)
+    swarm = Swarm(covering_fraction, element_area_ratio, crossing)
+    checks = transmission_moment_checks(times, swarm, rng)
+    assert [check.quantity for check in checks] == ["mean_transmission", "relative_variance"]
+    assert all(check.passed for check in checks)
+
+
+def test_a_wrong_injection_fails_the_moment_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    rng = np.random.default_rng(seed=20261220)
+    times = [gaia_like_times(rng) for _ in range(500)]
+    swarm = Swarm(0.1, 0.1, crossing_time_day(0.3, 0.3, 0.1, 0.1))
+    # Elements drawn at half the right rate: the mean dimming is wrong.
+    real_elements_in_front = injection.elements_in_front
+    halved = Swarm(0.05, 0.1, swarm.crossing_time_day)
+    monkeypatch.setattr(
+        injection,
+        "elements_in_front",
+        lambda times_day, _swarm, generator: real_elements_in_front(times_day, halved, generator),  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    )
+    assert not all(check.passed for check in transmission_moment_checks(times, swarm, rng))
+
+
+def test_moment_tolerance_adds_five_percent_and_four_standard_errors() -> None:
+    inside = MomentCheck("relative_variance", 1.08, 1.0, 0.01)
+    outside = MomentCheck("relative_variance", 1.0901, 1.0, 0.01)
+    assert inside.passed
+    assert inside.deviation_ratio == pytest.approx(0.08 / 0.09)
+    assert not outside.passed
+    assert MomentCheck("mean_transmission", 1.0, 1.0, 0.0).deviation_ratio == 0.0
+    with pytest.raises(ValueError, match="at least two"):
+        transmission_moment_checks(
+            [np.arange(10.0)], Swarm(0.1, 0.1, 0.1), np.random.default_rng(1)
+        )

@@ -179,9 +179,15 @@ Scoring costs about 0.2 s per light curve, mostly the exact Lomb-Scargle periodo
 (astropy's compiled direct sum). `--workers` (all CPUs by default) scores the curves in a
 process pool; the injections are drawn beforehand, so the grid does not depend on the
 number of workers. The grid is drawn twice, with `--seed` and the next seed, to check the
-pre-registered criteria: the two grids differ by at most 0.05, and the efficiency never
-falls by more than 0.05 when the covering fraction increases. Cells marked `*` (efficiency
-≥ 0.95) are the swarms excluded if the candidate is quiet. On 20 CPUs both grids on 1,000
+pre-registered criteria (version 4): the two grids differ by at most 0.05, and the
+injection matches its model. For the second, each swarm of the grid is injected into
+constant, noise-free curves at the control stars' transit times; across stars, the mean
+transmission must match e^−γ and its sample variance over e^−2γ must match
+e^(γ·min(a, 1)) − 1, within 5 % plus 4 standard errors (`injection-moments` table). This
+needs enough stars for the rarest dips to occur: with a few dozen stars, the cells of
+small γ and large elements often have no occulted transit and fail. Cells marked `*`
+(efficiency ≥ 0.95) are the swarms excluded if the candidate is quiet; the efficiency need
+not rise with γ (blind zone near γ = 0.1, a = 0.1, see the pre-registration). On 20 CPUs both grids on 1,000
 control stars take about twenty minutes.
 
 ## Mie colour slope
