@@ -40,6 +40,11 @@ SECONDS_PER_DAY: Final = 86_400.0
 # pre-registration (docs/technical/pre-registration.md).
 EFFICIENCY_TOLERANCE: Final = 0.05
 EXCLUSION_EFFICIENCY: Final = 0.95
+# Tolerance of the moment check (pre-registration version 4, criterion 2): a design choice
+# calibrated on synthetic Gaia-like transit times, where transits closer than a crossing
+# time lower the sample variance by up to 3.6 %.
+MOMENT_RELATIVE_TOLERANCE: Final = 0.05
+MOMENT_STANDARD_ERRORS: Final = 4.0
 
 Scorer = Callable[[LightCurve], VariabilityScore]
 EfficiencyGrid = Sequence[Sequence[float]]
@@ -177,13 +182,75 @@ def seed_difference(first: EfficiencyGrid, second: EfficiencyGrid) -> float:
     return float(np.max(np.abs(np.asarray(first) - np.asarray(second))))
 
 
-def largest_drop(grid: EfficiencyGrid) -> float:
-    """Return the largest efficiency fall between consecutive covering fractions.
+@dataclass(frozen=True, slots=True)
+class MomentCheck:
+    """A moment of the injected transmission measured across stars, against its model."""
 
-    Rows are increasing covering fractions and columns element sizes; a larger covering
-    fraction should never be harder to detect, so a drop beyond noise flags a problem.
+    quantity: str
+    measured: float
+    expected: float
+    standard_error: float
+
+    @property
+    def allowed_deviation(self) -> float:
+        """Return the pre-registered tolerance: 5 % of the expected value plus 4 errors."""
+        return (
+            MOMENT_RELATIVE_TOLERANCE * abs(self.expected)
+            + MOMENT_STANDARD_ERRORS * self.standard_error
+        )
+
+    @property
+    def deviation_ratio(self) -> float:
+        """Return the deviation over the tolerance; at most 1 when the check passes."""
+        deviation = abs(self.measured - self.expected)
+        if deviation == 0:
+            return 0.0
+        allowed = self.allowed_deviation
+        return deviation / allowed if allowed > 0 else math.inf
+
+    @property
+    def passed(self) -> bool:
+        """Return True when the measured moment is within the tolerance."""
+        return self.deviation_ratio <= 1
+
+
+def expected_mean_transmission(swarm: Swarm) -> float:
+    """Return E[T] = exp(-gamma) for T = (1 - a)^N, N Poisson of mean gamma / min(a, 1)."""
+    return math.exp(-swarm.covering_fraction)
+
+
+def expected_relative_variance(swarm: Swarm) -> float:
+    """Return Var(T) / E[T]^2 = exp(gamma * min(a, 1)) - 1, from the Poisson moments."""
+    return math.expm1(swarm.covering_fraction * min(swarm.element_area_ratio, 1.0))
+
+
+def transmission_moment_checks(
+    times_by_star: Sequence[FloatArray], swarm: Swarm, rng: np.random.Generator
+) -> tuple[MomentCheck, MomentCheck]:
+    """Check the injection against its model on noise-free curves at the given times.
+
+    A constant curve is injected at each star's transit times; across stars, the mean
+    transmission must match exp(-gamma) and the mean sample variance over exp(-2 gamma)
+    must match exp(gamma * min(a, 1)) - 1 (pre-registration version 4, criterion 2).
     """
-    efficiencies = np.asarray(grid, dtype=np.float64)
-    if len(efficiencies) < 2:
-        return 0.0
-    return float(max(0.0, np.max(efficiencies[:-1] - efficiencies[1:])))
+    if len(times_by_star) < 2:
+        raise ValueError("the moment check needs at least two stars")
+    means: list[float] = []
+    variances: list[float] = []
+    for times in times_by_star:
+        ones = np.ones(len(times))
+        constant = LightCurve(times, ones, np.zeros(len(times)), ones, ones)
+        transmission = inject(constant, swarm, rng).g_flux
+        means.append(float(np.mean(transmission)))
+        variances.append(float(np.var(transmission, ddof=1)))
+    expected_mean = expected_mean_transmission(swarm)
+    measured_variances = np.asarray(variances) / expected_mean**2
+    return (
+        _moment_check("mean_transmission", np.asarray(means), expected_mean),
+        _moment_check("relative_variance", measured_variances, expected_relative_variance(swarm)),
+    )
+
+
+def _moment_check(quantity: str, values: FloatArray, expected: float) -> MomentCheck:
+    standard_error = float(np.std(values, ddof=1) / math.sqrt(len(values)))
+    return MomentCheck(quantity, float(np.mean(values)), expected, standard_error)

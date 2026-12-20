@@ -67,12 +67,13 @@ from dyson_swarm_search.injection import (
     EFFICIENCY_TOLERANCE,
     EXCLUSION_EFFICIENCY,
     Mapper,
+    MomentCheck,
     Scorer,
     Swarm,
     crossing_time_day,
     detection_efficiency,
-    largest_drop,
     seed_difference,
+    transmission_moment_checks,
 )
 from dyson_swarm_search.positive_controls import (
     PREDICTIONS,
@@ -646,10 +647,14 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
         f"{_pass_or_fail(difference)}  seeds {arguments.seed} and {arguments.seed + 1} differ "
         f"by at most {difference:.2f} (limit {EFFICIENCY_TOLERANCE})"
     )
-    drop = largest_drop(grid)
+    moments = _moment_checks(light_curves, arguments)
+    checks = [check for *_, check in moments]
+    passed_checks = sum(check.passed for check in checks)
+    worst = max(check.deviation_ratio for check in checks)
+    moments_outcome = "PASS" if passed_checks == len(checks) else "FAIL"
     print(
-        f"{_pass_or_fail(drop)}  efficiency falls by at most {drop:.2f} when the covering "
-        f"fraction increases (limit {EFFICIENCY_TOLERANCE})"
+        f"{moments_outcome}  injected transmission matches its model in "
+        f"{passed_checks}/{len(checks)} checks (worst {worst:.2f} of the tolerance)"
     )
     cells = [
         [candidate.label, seed, covering_fraction, ratio, efficiency]
@@ -664,6 +669,35 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
         settings,
     )
     _save_table(
+        [
+            "label",
+            "seed",
+            "covering_fraction",
+            "element_area_ratio",
+            "quantity",
+            "measured",
+            "expected",
+            "standard_error",
+            "outcome",
+        ],
+        [
+            [
+                candidate.label,
+                seed,
+                covering_fraction,
+                ratio,
+                check.quantity,
+                check.measured,
+                check.expected,
+                check.standard_error,
+                "PASS" if check.passed else "FAIL",
+            ]
+            for seed, covering_fraction, ratio, check in moments
+        ],
+        "injection-moments",
+        settings,
+    )
+    _save_table(
         ["label", "check", "value", "limit", "outcome"],
         [
             [
@@ -673,14 +707,37 @@ def _measure_detection_efficiency(arguments: argparse.Namespace, settings: Setti
                 EFFICIENCY_TOLERANCE,
                 _pass_or_fail(difference),
             ],
-            [candidate.label, "largest_drop", drop, EFFICIENCY_TOLERANCE, _pass_or_fail(drop)],
+            [candidate.label, "injection_moments", worst, 1.0, moments_outcome],
         ],
         "injection-recovery-criteria",
         settings,
     )
     # A failed pass criterion stops the analysis (pre-registration), as for negative-control.
-    passed = _pass_or_fail(difference) == "PASS" and _pass_or_fail(drop) == "PASS"
+    passed = _pass_or_fail(difference) == "PASS" and moments_outcome == "PASS"
     return 0 if passed else 1
+
+
+def _moment_checks(
+    light_curves: list[LightCurve], arguments: argparse.Namespace
+) -> list[tuple[int, float, float, MomentCheck]]:
+    """Check the injection against its model at every grid cell, for both seeds.
+
+    Pre-registration version 4, criterion 2: noise-free curves at the control stars'
+    transit times. Each item is (seed, covering fraction, element area ratio, check).
+    """
+    times = [curve.times_day for curve in light_curves]
+    rows: list[tuple[int, float, float, MomentCheck]] = []
+    for seed in (arguments.seed, arguments.seed + 1):
+        rng = np.random.default_rng(seed)
+        for covering_fraction in _COVERING_FRACTIONS:
+            for ratio in _ELEMENT_AREA_RATIOS:
+                crossing = crossing_time_day(
+                    arguments.star_radius, arguments.star_mass, arguments.orbit, ratio
+                )
+                swarm = Swarm(covering_fraction, ratio, crossing)
+                for check in transmission_moment_checks(times, swarm, rng):
+                    rows.append((seed, covering_fraction, ratio, check))
+    return rows
 
 
 def _pass_or_fail(deviation: float) -> str:

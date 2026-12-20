@@ -194,10 +194,17 @@ La notation coûte environ 0,2 s par courbe de lumière, surtout le périodogram
 Lomb-Scargle exact (somme directe compilée d'astropy). `--workers` (tous les processeurs
 par défaut) note les courbes dans un groupe de processus ; les injections sont tirées
 avant, donc la grille ne dépend pas du nombre de processus. La grille est tirée deux
-fois, avec `--seed` et la graine suivante, pour vérifier les critères pré-enregistrés : les
-deux grilles diffèrent d'au plus 0,05, et l'efficacité ne baisse jamais de plus de 0,05
-quand la fraction de couverture augmente. Les cases marquées `*` (efficacité ≥ 0,95) sont
-les essaims exclus si le candidat est calme. Sur 20 processeurs, les deux grilles sur
+fois, avec `--seed` et la graine suivante, pour vérifier les critères pré-enregistrés (version 4) :
+les deux grilles diffèrent d'au plus 0,05, et l'injection suit son modèle. Pour le second,
+chaque essaim de la grille est injecté dans des courbes constantes et sans bruit, aux
+dates de transit des étoiles témoins ; sur l'ensemble des étoiles, la moyenne de la
+transmission doit valoir e^−γ et sa variance d'échantillon divisée par e^−2γ doit valoir
+e^(γ·min(a, 1)) − 1, à 5 % plus 4 erreurs standard près (table `injection-moments`). Il
+faut assez d'étoiles pour que les creux les plus rares se produisent : avec quelques
+dizaines d'étoiles, les cases de petit γ et de grands éléments n'ont souvent aucun transit
+occulté et échouent. Les cases marquées `*` (efficacité ≥ 0,95) sont les essaims exclus si
+le candidat est calme ; l'efficacité n'a pas à croître avec γ (zone aveugle vers γ = 0,1,
+a = 0,1, voir le pré-enregistrement). Sur 20 processeurs, les deux grilles sur
 1 000 étoiles témoins prennent une vingtaine de minutes.
 
 ## Pente de couleur de Mie
