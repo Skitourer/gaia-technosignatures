@@ -1,16 +1,17 @@
 # Pre-registration
 
-!!! note "Version 3, dated 17 December 2026"
-    Revises two positive-control checks that failed on 17 December 2026 (release 0.10.1),
-    before any DR4 light curve of a candidate was fetched. Only the pass criteria of the
-    positive controls change: statistics, thresholds, control sample and decision rule for
-    the candidates are those of version 2. Version 2 was frozen on 2 December 2026 with
+!!! note "Version 4, dated 20 December 2026"
+    Replaces the second injection-recovery criterion, which failed on candidate A's control
+    stars on 18 December 2026 (release 0.11.0), before any DR4 light curve of a candidate
+    was fetched. Statistics, thresholds, control sample and decision rule for the
+    candidates are unchanged. Version 3, dated 17 December 2026, revised two
+    positive-control checks that failed with release 0.10.1. Version 2 was frozen on 2 December 2026 with
     release 0.7.1 (tag `dyson-swarm-search-v0.7.1`) and archived on Zenodo
     ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)); version 1 with
     release 0.4.0 the same day. The changes are listed at the end. Only a new dated version
     may change this document, and the analysis reports which version it followed.
 
-**Version**: 3 · **Code**: the first release implementing it · **Data**: Gaia DR4 epoch
+**Version**: 4 · **Code**: the first release implementing it · **Data**: Gaia DR4 epoch
 photometry, AllWISE.
 
 ## Blinding
@@ -105,10 +106,24 @@ These are fixed before the corresponding data are looked at (research plan).
   no epoch photometry, so only the colour test applies.
 - **Negative controls**: each control star in turn is tested against the others; the
   fraction found variable must not exceed α plus three binomial standard deviations.
-- **Injection and recovery**: at every grid point, the efficiencies from two seeds differ
-  by at most 0.05, and at fixed element size the efficiency does not fall by more than
-  0.05 when the covering fraction increases. `injection-recovery` checks both on the
-  seeds `--seed` and `--seed + 1`.
+- **Injection and recovery**: `injection-recovery` checks both criteria on the seeds
+  `--seed` and `--seed + 1`.
+    1. At every grid point, the efficiencies from the two seeds differ by at most 0.05.
+    2. The injection follows its model. At every grid point and for both seeds, the swarm
+       is injected into a constant, noise-free light curve on the transit times of each
+       control star. Across the control stars, the mean transmitted fraction must match
+       e^−γ, and the mean sample variance (ddof = 1) of the transmitted fraction, divided
+       by e^−2γ, must match e^(γ·min(a, 1)) − 1, where *a* is the element area over the
+       disc area (capped at 1, as the injection model does). These are the Poisson
+       moments of the transmission (1 − a)^N with N of mean γ/a. Each check passes when
+       the measured mean differs from the expected value by at most 5 % of the expected
+       value plus 4 standard errors of the mean across control stars. The tolerance is a
+       design choice, calibrated on synthetic Gaia-like transit times only (fixed seeds
+       20261220 and 20261221, 1,000 stars, about 42 transits in pairs 106.5 minutes
+       apart): there, transits closer than a crossing time lower the variance by up to
+       3.6 %, and the rare dips of the largest elements scatter within the standard
+       error. This criterion checks that the injection code is right; it says nothing
+       about how sensitive the statistics are.
 
 A failed criterion stops the analysis until the method is revised, in a new dated version
 of this document.
@@ -119,9 +134,50 @@ of this document.
   injection efficiency on its control stars is at least 0.95: such a swarm would have been
   missed with probability at most 5 %. Default orbit: 0.1 au around a 0.3 R☉, 0.3 M☉ star;
   the paper also gives 1 au.
+- The efficiency map is reported as measured, cell by cell; it need not rise with the
+  covering fraction. On candidate A's control stars it does not: elements of about a
+  tenth of the disc (a = 0.1) are detected at γ = 0.03 and γ = 0.3 but hardly at
+  γ ≈ 0.1. This blind zone is a limitation of the statistics, reported in the paper (see
+  the changes from version 3).
 - A grey-dimming candidate is announced as "a swarm or large dust grains", only as a
   target for independent photometry (TESS or ground-based) and mid-infrared spectroscopy,
   never as a detection.
+
+## Changes from version 3
+
+The change was made after the injection test on candidate A's control stars of
+18 December 2026, run on release 0.11.0 (996 control light curves; 4 had fewer than
+10 transits). It is post hoc. The paper reports the failed run, its result files
+(`injection-recovery-20261218T171808735646Z.csv` and
+`injection-recovery-criteria-20261218T171808737408Z.csv`) and this revision.
+
+- **Result**: the seed criterion passed (largest difference 0.04). The criterion "the
+  efficiency does not fall when the covering fraction increases" failed (largest fall
+  0.69). With elements of a tenth of the disc (a = 0.1), the efficiency was 0.76 at
+  γ = 0.03, 0.07 at γ = 0.1 and 0.96 at γ = 0.3. The other columns were close to
+  monotonic.
+- **Cause**: a real blind zone of the statistics, not a code error. At γ = 0.1 and
+  a = 0.1, about one element is in front of the star on average. The median then sits on
+  the dimmed level and the robust sigma grows, so the dip fraction and the dimming
+  asymmetry lose their signal. The normalised excess variance (median 0.0098) stays
+  just below the 99.8 % quantile of the uninjected controls (0.0105). At γ = 0.03,
+  dips are rare enough to stand out from the median; at γ = 0.3, the excess variance
+  detects them. Monotonicity assumed that more covering always means easier detection,
+  which does not hold for statistics built on the median.
+- **Statistic tried and dropped**: a "fade fraction" (fraction of epochs fainter than the
+  90th percentile of the G flux by 3 reported flux errors) was tried on A's control
+  stars and did not fix the fall (still 0.69). The DR4 per-transit G errors are about
+  2.7 times smaller than the real scatter of these stars (median relative error 0.26 %,
+  robust scatter 0.69 %), so quiet stars already have a fade fraction of about 0.5. The
+  statistic was not adopted; the five statistics are unchanged.
+- **Revision**: the monotonicity criterion is replaced by a direct check of the
+  injection against the analytic moments of its model (criterion 2 above), and the blind
+  zone is reported as a limitation of the upper limits. The normalised excess variance
+  itself is not used for this check: on noise-free injections it is biased by up to
+  +8 % for elements of a disc or more, because it divides by the sample mean.
+- **Independence**: candidate A's control stars did not set the tolerance, but the new
+  criterion was written after their result was known, so they are not an independent
+  test of it. Candidates F, H, I and J are.
 
 ## Changes from version 2
 
