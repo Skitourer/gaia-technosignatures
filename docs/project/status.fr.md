@@ -6,8 +6,8 @@ liste toutes les versions.
 
 ## Essaims de Dyson partiels
 
-Pré-enregistrement version 4 (20 décembre 2026) ; version 2 archivée sur Zenodo
-([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). Étapes du
+Pré-enregistrement version 4 (20 décembre 2026), figé avec la version 0.14.0
+([10.5281/zenodo.25449910](https://doi.org/10.5281/zenodo.25449910)). Étapes du
 [guide d'exécution de la notation](../operations/scoring-runbook.md), avec la version 0.14.0 :
 
 - [x] 1–3. Préparation, identifiants et lignes de catalogue (20 décembre 2026).

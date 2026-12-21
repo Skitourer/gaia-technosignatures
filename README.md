@@ -7,8 +7,8 @@ covers every star for the first time:
 - **Partial Dyson swarms**: the waste heat a swarm re-emits in the mid-infrared (WISE)
   combined with the irregular, achromatic dimming its elements cause when they cross the
   star ([research plan](docs/technical/research-plan.md),
-  [pre-registration](docs/technical/pre-registration.md) version 3; version 2 archived on
-  Zenodo: [10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)).
+  [pre-registration](docs/technical/pre-registration.md) version 4,
+  archived on Zenodo: [10.5281/zenodo.25449910](https://doi.org/10.5281/zenodo.25449910)).
 - **SN 1987A SETI ellipsoid**: a change in the light curve of stars at the date a signal
   synchronised with SN 1987A would reach Earth from them
   ([plan](docs/technical/seti-ellipsoid-plan.md),

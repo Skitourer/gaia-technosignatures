@@ -155,7 +155,8 @@ code, le schéma Gaia et l'heure.
 
 Garder `data/results/*.csv`, `data/logs/run.log` et `data/queries/` (résultats ADQL en
 cache, avec leur requête dans les métadonnées du fichier). Les publier avec les résultats,
-en citant le tag de la release et la version 4 du pré-enregistrement, avec la version 2
+en citant le tag de la release et la version 4 du pré-enregistrement
+([10.5281/zenodo.25449910](https://doi.org/10.5281/zenodo.25449910)), avec la version 2
 que les versions 3 et 4 révisent
 ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), l'exécution échouée
 des contrôles positifs avec 0.10.1 et l'exécution d'injection échouée avec 0.11.0. Un verdict

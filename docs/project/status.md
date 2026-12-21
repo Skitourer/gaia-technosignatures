@@ -6,8 +6,8 @@ lists every release.
 
 ## Partial Dyson swarms
 
-Pre-registration version 4 (20 December 2026); version 2 archived on Zenodo
-([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). Steps of the
+Pre-registration version 4 (20 December 2026), frozen with release 0.14.0
+([10.5281/zenodo.25449910](https://doi.org/10.5281/zenodo.25449910)). Steps of the
 [scoring runbook](../operations/scoring-runbook.md), run with release 0.14.0:
 
 - [x] 1–3. Preparation, identifiers and catalogue rows (20 December 2026).

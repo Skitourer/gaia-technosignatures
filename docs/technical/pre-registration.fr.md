@@ -1,7 +1,9 @@
 # Pré-enregistrement
 
 !!! note "Version 4, datée du 20 décembre 2026"
-    Remplace le second critère d'injection et récupération, qui a échoué sur les étoiles
+    Figée avec la release 0.14.0 (tag `dyson-swarm-search-v0.14.0`) et archivée sur Zenodo
+    ([10.5281/zenodo.25449910](https://doi.org/10.5281/zenodo.25449910)), avant le téléchargement
+    de toute courbe de lumière DR4 d'un candidat. Remplace le second critère d'injection et récupération, qui a échoué sur les étoiles
     témoins du candidat A le 18 décembre 2026 (release 0.11.0), avant le téléchargement de
     toute courbe de lumière DR4 d'un candidat. Statistiques, seuils, échantillon témoin et
     règle de décision pour les candidats ne changent pas. La version 3, datée du
@@ -13,7 +15,7 @@
     nouvelle version datée peut modifier ce document, et l'analyse indique quelle version
     elle a suivie.
 
-**Version** : 4 · **Code** : la première release qui l'implémente · **Données** :
+**Version** : 4 · **Code** : release 0.14.0, la première qui l'implémente · **Données** :
 photométrie par époque de Gaia DR4, AllWISE.
 
 ## Aveugle
