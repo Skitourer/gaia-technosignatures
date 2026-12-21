@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.1](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.14.0...dyson-swarm-search-v0.14.1) (2026-12-21)
+
+
+### Documentation
+
+* cite the Zenodo archive of pre-registration version 4 ([#89](https://github.com/Skitourer/gaia-technosignatures/issues/89)) ([27683db](https://github.com/Skitourer/gaia-technosignatures/commit/27683dbc357c64c92d6b221abcbce465d8307bae))
+* score with release 0.14.0 and pre-registration version 4 ([#86](https://github.com/Skitourer/gaia-technosignatures/issues/86)) ([e012664](https://github.com/Skitourer/gaia-technosignatures/commit/e012664e3b8d9b77da9026f39380a425bd44c016))
+* status page follows pre-registration version 4 and release 0.14.0 ([#88](https://github.com/Skitourer/gaia-technosignatures/issues/88)) ([d533fef](https://github.com/Skitourer/gaia-technosignatures/commit/d533fefb44ed384af168da391ffeac20efbd5fbd))
+
 ## [0.14.0](https://github.com/Skitourer/gaia-technosignatures/compare/dyson-swarm-search-v0.13.1...dyson-swarm-search-v0.14.0) (2026-12-20)
 
 
