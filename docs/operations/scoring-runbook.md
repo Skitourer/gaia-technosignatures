@@ -140,7 +140,8 @@ the **negative control** line; `robustness` prints the verdicts at tolerance sca
 
 Keep `data/results/*.csv`, `data/logs/run.log` and `data/queries/` (cached ADQL results
 with their queries in the file metadata). Publish them with the results, citing the
-release tag and pre-registration version 4, with the version 2 that versions 3 and 4
+release tag and pre-registration version 4
+([10.5281/zenodo.25449910](https://doi.org/10.5281/zenodo.25449910)), with the version 2 that versions 3 and 4
 revise ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)), the failed
 positive-control run of 0.10.1 and the failed injection run of 0.11.0. A grey-dimming
 verdict is announced only as a follow-up target, never as a detection

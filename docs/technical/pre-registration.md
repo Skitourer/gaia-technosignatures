@@ -1,7 +1,9 @@
 # Pre-registration
 
 !!! note "Version 4, dated 20 December 2026"
-    Replaces the second injection-recovery criterion, which failed on candidate A's control
+    Frozen with release 0.14.0 (tag `dyson-swarm-search-v0.14.0`) and archived on Zenodo
+    ([10.5281/zenodo.25449910](https://doi.org/10.5281/zenodo.25449910)), before any DR4 light
+    curve of a candidate was fetched. Replaces the second injection-recovery criterion, which failed on candidate A's control
     stars on 18 December 2026 (release 0.11.0), before any DR4 light curve of a candidate
     was fetched. Statistics, thresholds, control sample and decision rule for the
     candidates are unchanged. Version 3, dated 17 December 2026, revised two
@@ -11,7 +13,7 @@
     release 0.4.0 the same day. The changes are listed at the end. Only a new dated version
     may change this document, and the analysis reports which version it followed.
 
-**Version**: 4 · **Code**: the first release implementing it · **Data**: Gaia DR4 epoch
+**Version**: 4 · **Code**: release 0.14.0, the first implementing it · **Data**: Gaia DR4 epoch
 photometry, AllWISE.
 
 ## Blinding
