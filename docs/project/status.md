@@ -1,21 +1,23 @@
 # Status
 
-Last updated: 18 December 2026. Updated with each milestone; the
+Last updated: 21 December 2026. Updated with each milestone; the
 [changelog](https://github.com/Skitourer/gaia-technosignatures/blob/main/CHANGELOG.md)
 lists every release.
 
 ## Partial Dyson swarms
 
-Pre-registration version 3 (17 December 2026); version 2 archived on Zenodo
+Pre-registration version 4 (20 December 2026); version 2 archived on Zenodo
 ([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). Steps of the
-[scoring runbook](../operations/scoring-runbook.md), run with release 0.11.0:
+[scoring runbook](../operations/scoring-runbook.md), run with release 0.14.0:
 
-- [x] 1–3. Preparation, identifiers and catalogue rows (17 December 2026).
-- [x] 4. Positive controls on Gaia DR3 variables: 4 of 4 predictions passed (17 December
+- [x] 1–3. Preparation, identifiers and catalogue rows (20 December 2026).
+- [x] 4. Positive controls on Gaia DR3 variables: 4 of 4 predictions passed (20 December
   2026). Two checks were revised after failing on 17 December, before any candidate
   light curve: they are flagged as post hoc in version 3.
-- [ ] 5. Injection and recovery on control stars: running for candidate A since
-  18 December 2026 (1,000 DR4 control light curves).
+- [ ] 5. Injection and recovery on control stars: passed for candidate A on
+  20 December 2026, with 996 usable DR4 control light curves out of 1,000; F, H, I and J
+  remain. One criterion failed on A's control stars on 18 December, before any candidate
+  light curve; version 4 replaces it, flagged as post hoc.
 - [ ] 6. Negative control on control stars.
 - [ ] 7. Scoring of the candidates' light curves, once.
 

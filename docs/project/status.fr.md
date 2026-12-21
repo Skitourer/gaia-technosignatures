@@ -1,22 +1,25 @@
 # Avancement
 
-Dernière mise à jour : 18 décembre 2026. Mis à jour à chaque jalon ; le
+Dernière mise à jour : 21 décembre 2026. Mis à jour à chaque jalon ; le
 [journal des versions](https://github.com/Skitourer/gaia-technosignatures/blob/main/CHANGELOG.md)
 liste toutes les versions.
 
 ## Essaims de Dyson partiels
 
-Pré-enregistrement version 3 (17 décembre 2026) ; version 2 archivée sur Zenodo
-([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). Étapes de la
-[guide d'exécution de la notation](../operations/scoring-runbook.md), avec la version 0.11.0 :
+Pré-enregistrement version 4 (20 décembre 2026) ; version 2 archivée sur Zenodo
+([10.5281/zenodo.24754339](https://doi.org/10.5281/zenodo.24754339)). Étapes du
+[guide d'exécution de la notation](../operations/scoring-runbook.md), avec la version 0.14.0 :
 
-- [x] 1–3. Préparation, identifiants et lignes de catalogue (17 décembre 2026).
+- [x] 1–3. Préparation, identifiants et lignes de catalogue (20 décembre 2026).
 - [x] 4. Témoins positifs sur des variables Gaia DR3 : 4 prédictions sur 4 réussies
-  (17 décembre 2026). Deux vérifications ont été révisées après un échec le 17 décembre,
+  (20 décembre 2026). Deux vérifications ont été révisées après un échec le 17 décembre,
   avant toute courbe de lumière de candidat : elles sont signalées comme a posteriori dans
   la version 3.
-- [ ] 5. Injection et récupération sur les étoiles témoins : en cours pour le candidat A
-  depuis le 18 décembre 2026 (1 000 courbes de lumière DR4 d'étoiles témoins).
+- [ ] 5. Injection et récupération sur les étoiles témoins : réussie pour le candidat A
+  le 20 décembre 2026, avec 996 courbes de lumière DR4 d'étoiles témoins utilisables sur
+  1 000 ; restent F, H, I et J. Un critère a échoué sur les étoiles témoins de A le
+  18 décembre, avant toute courbe de lumière de candidat ; la version 4 le remplace, en le
+  signalant comme a posteriori.
 - [ ] 6. Témoin négatif sur les étoiles témoins.
 - [ ] 7. Notation des courbes de lumière des candidats, une seule fois.
 
